@@ -4,8 +4,9 @@
 // verified headlines. This program proves the file is the image it claims
 // to be before handing it over: it walks the PNG chunk by chunk, checks
 // the signature, reads the IHDR dimensions (the page must be exactly
-// 1024 by 1024), and requires a proper IEND at the end of the walk. A
-// file that fails any of that exits 1 and copies nothing. A good file is
+// 1024 by 1024), and requires a proper IEND at the end of the walk, with
+// no chunk overrunning the file and nothing trailing after IEND. A file
+// that fails any of that exits 1 and copies nothing. A good file is
 // copied, byte for byte, into the output directory.
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
