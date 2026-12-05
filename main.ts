@@ -32,7 +32,9 @@ if (bytes.length < SIGNATURE.length || SIGNATURE.some((b, i) => bytes[i] !== b))
 }
 
 // Walk the chunks: a 4-byte big-endian length, a 4-byte type, the data,
-// and a 4-byte CRC, over and over until IEND.
+// and a 4-byte CRC, over and over until IEND. The walk must land exactly
+// on the end of the file — trailing bytes after IEND mean the image was
+// appended to, and an overshooting length means a chunk is corrupt.
 let offset = SIGNATURE.length;
 let width = 0;
 let height = 0;
@@ -40,6 +42,9 @@ let sawIend = false;
 while (offset + 8 <= bytes.length) {
   const length = bytes.readUInt32BE(offset);
   const type = bytes.toString('ascii', offset + 4, offset + 8);
+  if (offset + 12 + length > bytes.length) {
+    refuse(`chunk ${type} at byte ${offset} overruns the file`);
+  }
   if (type === 'IHDR') {
     width = bytes.readUInt32BE(offset + 8);
     height = bytes.readUInt32BE(offset + 12);
@@ -54,6 +59,7 @@ if (width !== 1024 || height !== 1024) {
   refuse(`IHDR says ${width}x${height}; the front page must be 1024x1024`);
 }
 if (!sawIend) refuse('no IEND chunk — the file is truncated');
+if (offset !== bytes.length) refuse('bytes follow the IEND chunk');
 
 mkdirSync(outDir, { recursive: true });
 copyFileSync(src, join(outDir, 'entry.png'));
